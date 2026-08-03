@@ -11,6 +11,7 @@
 
   body {
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -40,9 +41,18 @@
   /* Fixed 288x480 play area, letterboxed into whatever space is available */
   .game-frame {
     position: relative;
+    /* dvh, not vh: on mobile vh is the height WITHOUT browser chrome, so the
+       frame was being centred against a box taller than the screen and sat
+       roughly a URL-bar too low, with the whole gap above it. The vh line
+       stays as a fallback for anything that does not know dvh. */
     width: min(100vw, calc(100vh * 0.6));
-    height: min(100vh, calc(100vw / 0.6));
-    max-height: 100vh;
+    width: min(100vw, calc(100dvh * 0.6));
+    /* Fill the height rather than locking to 0.6. The canvas scales to WIDTH,
+       so a taller screen simply shows more road below the horizon instead of
+       leaving dead space top and bottom. */
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     overflow: hidden;
     -webkit-user-select: none;
     user-select: none;
@@ -329,6 +339,17 @@
   // Authored in a fixed 288x480 space and letterboxed into whatever
   // room the frame has, so it plays identically on any screen.
   const VW = 288, VH = 480;
+  // How much of the game is actually on screen vertically. The canvas scales
+  // to WIDTH, so a taller-than-authored screen shows more than VH game units.
+  // Anything that has to reach the bottom edge uses this; VH stays the height
+  // the game is composed against, so GROUND and every gameplay position are
+  // untouched.
+  let VHv = VH;
+  // Extra height goes ABOVE the composition, not below. The world is drawn
+  // shifted down by this much, so the ground stays the authored 68 units off
+  // the bottom on any screen and the surplus fills with sky instead of a band
+  // of empty tarmac under her feet.
+  let SKY_PAD = 0;
   const GROUND = 412;
   const BLAST_AT = 6;         // the surge fires when the smile drops to this
   const BLAST_TIME = 0.85;    // how long the shockwave takes to sweep out
@@ -643,6 +664,14 @@
     cv.width  = Math.round(r.width * dpr);
     cv.height = Math.round(r.height * dpr);
     scale = (r.width / VW) * dpr;
+    VHv = Math.max(VH, VW * r.height / r.width);
+    SKY_PAD = VHv - VH;
+
+    // The surge button is glued to the score card, which the canvas draws in
+    // game units. Percentages only lined up while the aspect was fixed.
+    const u = r.width / VW;                     // css px per game unit
+    elPower.style.top   = (72 * u) + 'px';      // just under the card's bottom
+    elPower.style.right = (7 * u) + 'px';       // flush with its right edge
   }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 120));
@@ -1099,14 +1128,14 @@
     grd.addColorStop(0.55, mixHex('#3a1a41', '#ffd9a3', h));
     grd.addColorStop(1,    mixHex('#4a2140', '#ffb877', h));
     g.fillStyle = grd;
-    g.fillRect(0, 0, VW, VH);
+    g.fillRect(0, -SKY_PAD, VW, VH + SKY_PAD);
 
     const sa = (1 - h) * 0.75;
     if (sa > 0.02) {
       g.fillStyle = '#ffffff';
       for (let i = 0; i < 46; i++) {
         const sx = ((i * 137.5) % VW + 600 - dist * 0.05) % VW;
-        const sy = (i * 53) % 220 + 16;
+        const sy = (i * 53) % (220 + SKY_PAD) + 16 - SKY_PAD;
         g.globalAlpha = sa * (0.6 + 0.4 * Math.sin(t * 2 + i));
         g.fillRect(sx < 0 ? sx + VW : sx, sy, 1.7, 1.7);
       }
@@ -1127,7 +1156,7 @@
       let cx = ((i * 233 - dist * 0.07) % (VW + 160));
       if (cx < 0) cx += VW + 160;
       cx -= 80;
-      const cy = 58 + ((i * 47) % 118);
+      const cy = 58 + ((i * 47) % 118) - SKY_PAD * 0.55;
       g.globalAlpha = 0.10 + h * 0.26;
       g.fillStyle = mixHex('#c9b7e8', '#ffffff', h);
       g.beginPath();
@@ -2005,6 +2034,7 @@
     const sx = shake ? (Math.random() - 0.5) * shake : 0;
     const sy = shake ? (Math.random() - 0.5) * shake : 0;
     g.setTransform(scale, 0, 0, scale, sx * scale, sy * scale);
+    g.translate(0, SKY_PAD);
 
     const h = warmth();
     drawSky(h);
@@ -2020,7 +2050,7 @@
 
     if (flashA > 0.01) {
       g.fillStyle = `rgba(255,240,205,${flashA * 0.5})`;
-      g.fillRect(0, 0, VW, VH);
+      g.fillRect(0, 0, VW, VHv);
       flashA *= 0.86;
     }
   }
@@ -2034,10 +2064,10 @@
     g.setTransform(scale, 0, 0, scale, 0, 0);
 
     g.fillStyle = '#171320';
-    g.fillRect(0, 0, VW, VH);
+    g.fillRect(0, 0, VW, VHv);
     g.strokeStyle = 'rgba(255,255,255,0.055)'; g.lineWidth = 0.6;
-    for (let x = 0; x <= VW; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, VH); g.stroke(); }
-    for (let y = 0; y <= VH; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(VW, y); g.stroke(); }
+    for (let x = 0; x <= VW; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, VHv); g.stroke(); }
+    for (let y = 0; y <= VHv; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(VW, y); g.stroke(); }
 
     g.strokeStyle = '#5be08a'; g.lineWidth = 1.2;                    // ground
     g.beginPath(); g.moveTo(0, GROUND); g.lineTo(VW, GROUND); g.stroke();
