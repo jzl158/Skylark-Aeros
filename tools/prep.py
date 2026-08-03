@@ -447,11 +447,26 @@ def do_difficulty(args):
     print("\nfull bench, including survival by skill:  node tools/difficulty.js\n")
 
 
+# What the game actually branches on. Validated here so a typo is caught while
+# scaffolding rather than silently falling through to a default mid-level.
+CHOICES = {
+    "collectible": ("car", "heart", "token"),
+    "orbit":       ("checker", "heart", "dot"),
+    "obstacles":   ("boxes", "circuit"),
+    "trackside":   ("hoardings", "trees"),
+    "ground":      ("tarmac", "road"),
+}
+
+
 def do_level(args):
     pres = read_presets()
     if args.difficulty not in pres:
         sys.exit(f"unknown difficulty {args.difficulty!r}; "
                  f"pick one of: {', '.join(pres)}")
+    for field, allowed in CHOICES.items():
+        val = getattr(args, field)
+        if val not in allowed:
+            sys.exit(f"unknown {field} {val!r}; pick one of: {', '.join(allowed)}")
     slug = args.name.lower().replace(" ", "-")
     block = f'''  const BRAND = {{
     name:        {args.name!r},
@@ -565,11 +580,15 @@ def main():
                     help="easy | medium | hard | impossible")
     lv.add_argument("--primary", default="#ff2800")
     lv.add_argument("--secondary", default="#ffdd00")
-    lv.add_argument("--collectible", default="car")
-    lv.add_argument("--orbit", default="checker")
+    lv.add_argument("--collectible", default="car",
+                    help="car | heart | token  (token is a disc carrying the "
+                         "brand's initial — works for any brand)")
+    lv.add_argument("--orbit", default="checker",
+                    help="checker | heart | dot  — what circles her while shielded")
     lv.add_argument("--obstacles", default="circuit", help="boxes | circuit")
     lv.add_argument("--trackside", default="hoardings", help="hoardings | trees")
-    lv.add_argument("--ground", default="tarmac", help="tarmac | road")
+    lv.add_argument("--ground", default="tarmac",
+                    help="tarmac (kerb) | road (green verge)")
     lv.add_argument("--water", action="store_true", default=True)
     lv.add_argument("--no-water", dest="water", action="store_false")
     lv.add_argument("--out", default=None, help="also write the block to a file")

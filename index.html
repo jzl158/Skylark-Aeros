@@ -390,8 +390,8 @@
       light:     '#ffffff',
     },
     difficulty:  'hard',      // easy | medium | hard | impossible
-    collectible: 'car',       // what she chases
-    orbit:       'checker',   // what circles her while invincible
+    collectible: 'car',       // 'car' | 'heart' | 'token'  — what she chases
+    orbit:       'checker',   // 'checker' | 'heart' | 'dot'  — circles her when shielded
     obstacles:   'circuit',   // 'boxes' | 'circuit'
     logo:        'assets/ferrari-logo.png',
     // Where the back button goes. null hides it — a standalone deploy has no
@@ -408,7 +408,7 @@
       shoreH:       11,      // quay the town stands on; 0 for none
       waterBottom:  390,
       trackside:    'hoardings',   // 'hoardings' | 'trees'
-      ground:       'tarmac',      // 'tarmac'    | 'road'
+      ground:       'tarmac',      // 'tarmac' (kerb) | 'road' (green verge)
     },
     copy: {
       title:  'FERRARI &mdash; RUN THE GRID',
@@ -1187,22 +1187,13 @@
     }
   }
 
-  function drawTerrain(h) {
-    if (SC.trackside === 'hoardings') {
-      drawHoardings(h, 0.75);
-      g.fillStyle = mixHex('#2e1a33', '#54545e', h);   // tarmac
-      g.fillRect(0, GROUND, VW, VH - GROUND);
-      drawKerb(h);
-      g.strokeStyle = mixHex('#4a2a4e', '#cfcfd6', h);
-      g.lineWidth = 1.6;
-      for (let i = 0; i < 10; i++) {
-        const sx = (i * 52 - (dist * 1.4) % 52);
-        g.beginPath(); g.moveTo(sx, GROUND + 32); g.lineTo(sx + 22, GROUND + 32); g.stroke();
-      }
-      return;
-    }
+  // Trackside and ground are independent choices. They used to be welded
+  // together — each branch of one drew the other — so scenery.ground was
+  // impossible to pick and sat in the config doing nothing.
+  function drawTrackside(h) {
+    if (SC.trackside === 'hoardings') { drawHoardings(h, 0.75); return; }
 
-    // treeline
+    // trees
     g.fillStyle = mixHex('#241333', '#2f6b46', h);
     const gap = 96, off = dist * 0.35;
     for (let i = -1; i < VW / gap + 3; i++) {
@@ -1215,38 +1206,46 @@
       g.lineTo(sx + 15, GROUND + 2);
       g.closePath(); g.fill();
     }
-
-    // road
-    g.fillStyle = mixHex('#2e1a33', '#4e9a52', h);
-    g.fillRect(0, GROUND, VW, VH - GROUND);
-    g.fillStyle = mixHex('#3d2242', '#63bd63', h);
-    g.fillRect(0, GROUND, VW, 7);
-
-    // rushing ground detail sells the speed
-    g.strokeStyle = mixHex('#4a2a4e', '#8ddc84', h);
-    g.lineWidth = 1.6;
-    for (let i = 0; i < 16; i++) {
-      const sx = (i * 34 - dist % 34);
-      g.beginPath();
-      g.moveTo(sx, GROUND + 16);
-      g.lineTo(sx + 11, GROUND + 16);
-      g.stroke();
-    }
-    g.globalAlpha = 0.5;
-    for (let i = 0; i < 10; i++) {
-      const sx = (i * 52 - (dist * 1.4) % 52);
-      g.beginPath();
-      g.moveTo(sx, GROUND + 30);
-      g.lineTo(sx + 18, GROUND + 30);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
   }
 
-  // A cardboard packing box
-  // ---------- brand artwork ----------
+  function drawGround(h) {
+    if (SC.ground === 'road') {                     // green verge, country road
+      g.fillStyle = mixHex('#2e1a33', '#4e9a52', h);
+      g.fillRect(0, GROUND, VW, VH - GROUND);
+      g.fillStyle = mixHex('#3d2242', '#63bd63', h);
+      g.fillRect(0, GROUND, VW, 7);
+      g.strokeStyle = mixHex('#4a2a4e', '#8ddc84', h);
+      g.lineWidth = 1.6;
+      for (let i = 0; i < 16; i++) {
+        const sx = (i * 34 - dist % 34);
+        g.beginPath(); g.moveTo(sx, GROUND + 16); g.lineTo(sx + 11, GROUND + 16); g.stroke();
+      }
+      g.globalAlpha = 0.5;
+      for (let i = 0; i < 10; i++) {
+        const sx = (i * 52 - (dist * 1.4) % 52);
+        g.beginPath(); g.moveTo(sx, GROUND + 30); g.lineTo(sx + 18, GROUND + 30); g.stroke();
+      }
+      g.globalAlpha = 1;
+      return;
+    }
 
-  // The collectible: an F1 car in profile, nose to the right.
+    // tarmac, with a kerb
+    g.fillStyle = mixHex('#2e1a33', '#54545e', h);
+    g.fillRect(0, GROUND, VW, VH - GROUND);
+    drawKerb(h);
+    g.strokeStyle = mixHex('#4a2a4e', '#cfcfd6', h);
+    g.lineWidth = 1.6;
+    for (let i = 0; i < 10; i++) {
+      const sx = (i * 52 - (dist * 1.4) % 52);
+      g.beginPath(); g.moveTo(sx, GROUND + 32); g.lineTo(sx + 22, GROUND + 32); g.stroke();
+    }
+  }
+
+  function drawTerrain(h) {
+    drawTrackside(h);      // behind
+    drawGround(h);         // and over its base
+  }
+
   function drawCar(cx, cy, k, flat) {
     g.save();
     g.translate(cx, cy);
@@ -1268,6 +1267,52 @@
   }
 
   // The orbit mark: a little checkered flag.
+  // The universal fallback: a disc in the brand's colours carrying the first
+  // letter of its name. Any brand has those two things, which is the point —
+  // a level should not need bespoke art to ship.
+  function drawToken(cx, cy, k, flat) {
+    g.save();
+    g.translate(cx, cy);
+    g.scale(k, k);
+    g.fillStyle = flat || C.primary;
+    g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill();
+    if (!flat) {
+      g.strokeStyle = C.secondary; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 7.6, 0, 7); g.stroke();
+      g.fillStyle = C.secondary;
+      g.font = '700 11px "Google Sans", system-ui, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText((BRAND.name || '?').charAt(0), 0, 0.6);
+    }
+    g.restore();
+  }
+
+  // Level-swappable art. Switched at draw time rather than resolved into a
+  // lookup at module scope, so there is no declaration-order trap: `C` and the
+  // draw helpers are only touched once a frame is actually rendering.
+  //
+  // The collectible takes a `flat` colour because drawSteaks redraws the same
+  // silhouette as a two-tone rim; anything added here must honour it or it
+  // loses its outline against the skyline.
+  function drawCollectible(x, y, k, flat) {
+    switch (BRAND.collectible) {
+      case 'heart': return drawHeart(x, y, 11 * k, flat || C.primary);
+      case 'token': return drawToken(x, y, k, flat);
+      default:      return drawCar(x, y, k, flat);
+    }
+  }
+
+  function drawOrbit(x, y, k, rot) {
+    switch (BRAND.orbit) {
+      case 'heart': return drawHeart(x, y, 4.2 * k, C.light || '#ffffff');
+      case 'dot':
+        g.fillStyle = C.secondary;
+        g.beginPath(); g.arc(x, y, 2.4 * k, 0, 7); g.fill();
+        return;
+      default: return drawChecker(x, y, k, rot);
+    }
+  }
+
   function drawChecker(cx, cy, k, rot) {
     g.save();
     g.translate(cx, cy);
@@ -1475,10 +1520,10 @@
                                 [0.9, 'rgba(18,6,12,0.95)']]) {
         for (let a2 = 0; a2 < 8; a2++) {
           const th = a2 * Math.PI / 4;
-          drawCar(s.x + Math.cos(th) * rad, cy + Math.sin(th) * rad, 0.85, col);
+          drawCollectible(s.x + Math.cos(th) * rad, cy + Math.sin(th) * rad, 0.85, col);
         }
       }
-      drawCar(s.x, cy, 0.85);
+      drawCollectible(s.x, cy, 0.85);
       g.restore();
     }
   }
@@ -1738,8 +1783,8 @@
       const N = 5;
       for (let i = 0; i < N; i++) {
         const a2 = t * 2.2 + (i / N) * Math.PI * 2;
-        drawChecker(Math.cos(a2) * 31, -34 + Math.sin(a2) * 44 * 0.62,
-                    1.0 + 0.18 * Math.sin(a2), Math.sin(a2) * 0.5);
+        drawOrbit(Math.cos(a2) * 31, -34 + Math.sin(a2) * 44 * 0.62,
+                  1.0 + 0.18 * Math.sin(a2), Math.sin(a2) * 0.5);
       }
       g.restore();
     }

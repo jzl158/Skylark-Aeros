@@ -27,11 +27,13 @@ const BRAND = {
   name:        'FERRARI',
   difficulty:  'hard',            // easy | medium | hard | impossible
   colors:      { primary, secondary, light },
-  collectible: 'car',             // what she chases
-  orbit:       'checker',         // what circles her while shielded
+  collectible: 'car',             // car | heart | token
+  orbit:       'checker',         // checker | heart | dot
   obstacles:   'circuit',         // 'boxes' | 'circuit'
   logo:        'assets/…-logo.png',
-  scenery:     { backdrop, water, trackside, ground, … },
+  scenery:     { backdrop, water,
+                 trackside: 'hoardings' | 'trees',
+                 ground:    'tarmac'    | 'road', … },
   copy:        { title, intro, over, overSub, power },
 };
 ```
