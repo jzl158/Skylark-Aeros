@@ -1,0 +1,12 @@
+.DS_Store
+*.log
+node_modules/
+.vercel
+
+# Working art. The rig is cut from assets/newcharacter2.png, which is tracked;
+# everything else that lands here is an intermediate or a superseded export.
+/*.png
+assets/skyline.png
+assets/skyline2.png
+assets/character.png
+assets/newcharacter.png
