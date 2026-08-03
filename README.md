@@ -9,7 +9,7 @@ pipeline end to end.
 
 ```bash
 python3 -m http.server 8787
-open http://localhost:8787/game.html
+open http://localhost:8787
 ```
 
 Space / ↑ jumps, ↓ ducks, `X` fires the surge. On a phone: tap to jump, hold
@@ -20,7 +20,7 @@ Space / ↑ jumps, ↓ ducks, `X` fires the surge. On a phone: tap to jump, hold
 ## How a level is defined
 
 Everything level-specific lives in one `BRAND` block near the top of
-`game.html`. Nothing below it knows which brand is loaded.
+`index.html`. Nothing below it knows which brand is loaded.
 
 ```js
 const BRAND = {
@@ -69,7 +69,7 @@ node tools/difficulty.js medium       # one
 node tools/difficulty.js --runs 500   # tighter medians
 ```
 
-The bench reads the presets out of `game.html` rather than keeping its own
+The bench reads the presets out of `index.html` rather than keeping its own
 copy, so it cannot drift from the game it is measuring.
 
 ## Assets
@@ -96,7 +96,7 @@ Inspect the rig live — joint positions, limb directions, the walk cycle frame
 by frame:
 
 ```
-game.html?rig=1
+/?rig=1
 ```
 
 `space` play/pause · `←/→` scrub the stride · `J` airborne · `K` duck ·

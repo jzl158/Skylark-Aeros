@@ -246,6 +246,9 @@
     -webkit-tap-highlight-color: transparent;
   }
   .back-link:active { background: rgba(255,180,90,0.4); }
+  /* .back-link sets its own display, which beats the UA stylesheet's rule for
+     [hidden] — without this the attribute silently does nothing. */
+  .back-link[hidden] { display: none; }
   .back-link .caret {
     width: 8px;
     height: 8px;
@@ -258,7 +261,7 @@
 </head>
 <body class="stage3">
 
-<a class="back-link" href="./" aria-label="back">
+<a class="back-link" href="./" aria-label="back" hidden>
   <span class="caret"></span>
   <span>back</span>
 </a>
@@ -370,6 +373,9 @@
     orbit:       'checker',   // what circles her while invincible
     obstacles:   'circuit',   // 'boxes' | 'circuit'
     logo:        'assets/ferrari-logo.png',
+    // Where the back button goes. null hides it — a standalone deploy has no
+    // shell to return to, and pointing it at './' made it reload the game.
+    backUrl:     null,
     scenery: {
       backdrop:     'assets/skyline-monaco.png',  // far image layer, or null
       backdropH:    152,                          // its height in game units
@@ -455,11 +461,11 @@
 
   const C = BRAND.colors;   // shorthand, used throughout
 
-  // Assets inherit the page's query string, so reloading game.html?v=2 also
+  // Assets inherit the page's query string, so reloading ?v=2 also
   // reloads the rig and artwork instead of serving stale cached copies.
   const asset = (p) => p + (location.search || '');
 
-  // Rig inspector: open game.html?rig=1 . Reuses drawGirl/drawRig so what you
+  // Rig inspector: open ?rig=1 . Reuses drawGirl/drawRig so what you
   // check here is exactly what ships.
   const RIG_DEBUG = /[?&]rig=1/.test(location.search);
   const dbg = { phase: 0, playing: true, slow: false, air: false, duck: false,
@@ -618,6 +624,9 @@
   document.querySelector('#gameOver .game-title').innerHTML  = BRAND.copy.over;
   document.getElementById('btnAgain').textContent            = BRAND.copy.again;
   elOverSub.textContent = BRAND.copy.overSub;
+  const elBack = document.querySelector('.back-link');
+  if (elBack && BRAND.backUrl) { elBack.href = BRAND.backUrl; elBack.hidden = false; }
+
   elPower.setAttribute('aria-label', BRAND.copy.power);
   elPower.setAttribute('title', BRAND.copy.power);
   elPower.style.color = C.primary;

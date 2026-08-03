@@ -11,20 +11,20 @@
 // the whole model: deciding jump-or-duck is a CHOICE reaction, which runs
 // 350-450ms in untrained adults, so the 400ms row is the one to tune against.
 //
-// The presets are read out of game.html rather than copied here. A bench that
+// The presets are read out of index.html rather than copied here. A bench that
 // drifts from the game it is measuring is worse than no bench.
 
 const fs = require('fs');
 const path = require('path');
 
-const GAME = path.join(__dirname, '..', 'game.html');
+const GAME = path.join(__dirname, '..', 'index.html');
 
-// ---- pull the presets out of game.html --------------------------------
+// ---- pull the presets out of index.html --------------------------------
 // Brace-matched rather than regexed, so a nested object can't truncate it.
 function readPresets() {
   const src = fs.readFileSync(GAME, 'utf8');
   const at = src.indexOf('const DIFFICULTY = {');
-  if (at < 0) throw new Error('no `const DIFFICULTY = {` in game.html');
+  if (at < 0) throw new Error('no `const DIFFICULTY = {` in index.html');
   let i = src.indexOf('{', at), depth = 0, end = -1;
   for (let j = i; j < src.length; j++) {
     if (src[j] === '{') depth++;

@@ -34,7 +34,7 @@ import argparse, json, os, re, sys
 from collections import deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GAME = os.path.join(HERE, "..", "game.html")
+GAME = os.path.join(HERE, "..", "index.html")
 
 try:
     from PIL import Image
@@ -390,14 +390,14 @@ def do_rig(args):
 # ---------------------------------------------------------------- cli
 
 # ---------------------------------------------------------------- presets
-# Read out of game.html rather than duplicated here. A brand set up against a
+# Read out of index.html rather than duplicated here. A brand set up against a
 # stale copy of this table would be tuned to a difficulty the game no longer
 # has, and nothing would report the mismatch.
 def read_presets():
     src = open(GAME, encoding="utf-8").read()
     at = src.find("const DIFFICULTY = {")
     if at < 0:
-        sys.exit("no `const DIFFICULTY = {` in game.html — has it been renamed?")
+        sys.exit("no `const DIFFICULTY = {` in index.html — has it been renamed?")
     i, depth, end = src.index("{", at), 0, -1
     for j in range(i, len(src)):
         if src[j] == "{":
@@ -416,7 +416,7 @@ def read_presets():
     try:
         return json.loads(body)
     except json.JSONDecodeError as e:
-        sys.exit(f"could not parse DIFFICULTY out of game.html: {e}")
+        sys.exit(f"could not parse DIFFICULTY out of index.html: {e}")
 
 
 def measured():
@@ -485,7 +485,7 @@ def do_level(args):
       overSub:'TODO',
     }},
   }};'''
-    print("\n--- paste over the BRAND block in game.html "
+    print("\n--- paste over the BRAND block in index.html "
           "---------------------------\n")
     print(block)
     print("\n--- then run, with the art this brand supplied "
